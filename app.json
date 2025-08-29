@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Mobile RPG App",
+    "slug": "mobile-rpg-app",
+    "version": "1.0.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
+    ,
+    "plugins": [
+      "expo-dev-client"
+    ]
+    ,
+    "ios": {
+      "bundleIdentifier": "com.stanf.mobileRpgApp",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Allow the app to read health data for activity tracking.",
+        "NSHealthUpdateUsageDescription": "Allow the app to write health data for activity tracking."
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true
+      }
+    }
+  }
+}
