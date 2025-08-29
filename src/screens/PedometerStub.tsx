@@ -12,10 +12,8 @@ export default function PedometerStub() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [lastPollSteps, setLastPollSteps] = useState<number | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
-  const [useWatch, setUseWatch] = useState(false);
-  const [healthAvailable, setHealthAvailable] = useState<boolean | null>(null);
-  const [lastHealthSteps, setLastHealthSteps] = useState<number | null>(null);
-  const [healthError, setHealthError] = useState<string | null>(null);
+  // removed Apple Watch / HealthKit state while awaiting a paid Apple developer account
+  const [useWatch] = useState(false);
   const subRef = useRef<any>(null);
   const lastCountRef = useRef<number | null>(null);
   const baselineStartRef = useRef<Date | null>(null);
@@ -53,16 +51,11 @@ export default function PedometerStub() {
         setAvailable(!!available);
         if (!available) return;
 
-        // Use cumulative polling from a fixed baseline. On mount we set a
-        // baselineStart and on each poll we ask for steps between baselineStart
-        // and now, then subtract the previous cumulative total to get the delta.
-        // This avoids missed writes between short windows.
         const POLL_MS = 2000; // poll every 2s
 
         baselineStartRef.current = new Date();
         prevTotalRef.current = 0;
 
-        // If user reset, we'll update these refs (Reset handler below clears them)
         intervalId = setInterval(async () => {
           try {
             const now = new Date();
@@ -98,94 +91,7 @@ export default function PedometerStub() {
     };
   }, [useWatch]);
 
-  // HealthKit (Apple Watch) polling — enabled when useWatch === true on iOS
-  useEffect(() => {
-    if (!useWatch) return;
-    if (Platform.OS !== "ios") {
-      setHealthAvailable(false);
-      setHealthError("HealthKit only available on iOS");
-      return;
-    }
-
-    let mounted = true;
-    (async () => {
-      try {
-        const HealthModule: any = await import("react-native-health");
-        const AppleHealthKit = HealthModule.default || HealthModule;
-        const permissions = {
-          permissions: {
-            read: [
-              AppleHealthKit.Constants.Permissions.Steps,
-              AppleHealthKit.Constants.Permissions.DistanceWalkingRunning,
-            ],
-            write: [],
-          },
-        };
-
-        AppleHealthKit.initHealthKit(permissions, (err: any) => {
-          if (!mounted) return;
-          if (err) {
-            setHealthAvailable(false);
-            setHealthError(String(err));
-            return;
-          }
-          setHealthAvailable(true);
-
-          // initialize baseline
-          healthBaselineRef.current = new Date();
-          healthPrevTotalRef.current = 0;
-
-          const POLL_MS = 5000;
-          healthIntervalRef.current = setInterval(async () => {
-            try {
-              const start = healthBaselineRef.current ?? new Date();
-              const end = new Date();
-              // react-native-health API uses getStepCount
-              await new Promise<void>((resolve) => {
-                AppleHealthKit.getStepCount(
-                  {
-                    startDate: start.toISOString(),
-                    endDate: end.toISOString(),
-                  },
-                  (err2: any, result: any) => {
-                    if (err2) {
-                      setHealthError(String(err2));
-                      resolve();
-                      return;
-                    }
-                    const cumulative = result?.value ?? result?.steps ?? 0;
-                    const delta =
-                      cumulative - (healthPrevTotalRef.current ?? 0);
-                    setLastHealthSteps(delta);
-                    setHealthError(null);
-                    if (delta > 0) {
-                      // when using watch, show HealthKit steps as the canonical count
-                      setSteps((s) => s + delta);
-                    }
-                    healthPrevTotalRef.current = cumulative;
-                    resolve();
-                  }
-                );
-              });
-            } catch (e) {
-              setHealthError(String(e));
-            }
-          }, POLL_MS);
-        });
-      } catch (e) {
-        setHealthAvailable(false);
-        setHealthError(String(e));
-      }
-    })();
-
-    return () => {
-      mounted = false;
-      try {
-        if (healthIntervalRef.current) clearInterval(healthIntervalRef.current);
-      } catch (e) {}
-      healthIntervalRef.current = null;
-    };
-  }, [useWatch]);
+  // HealthKit integration temporarily disabled and moved to src/utils/HealthKitIntegration.ts
 
   if (Platform.OS === "web") {
     return (
@@ -256,19 +162,7 @@ export default function PedometerStub() {
         </Text>
       ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button
-          title={useWatch ? "Using Apple Watch: ON" : "Use Apple Watch"}
-          onPress={() => {
-            if (!useWatch) {
-              // enabling watch mode: set baseline so we only count new steps
-              healthBaselineRef.current = new Date();
-              healthPrevTotalRef.current = 0;
-              setLastHealthSteps(null);
-              setHealthError(null);
-            }
-            setUseWatch((v) => !v);
-          }}
-        />
+        {/* Apple Watch integration removed temporarily */}
 
         <Button
           title="Reset"
@@ -282,8 +176,7 @@ export default function PedometerStub() {
             // reset health baseline too
             healthBaselineRef.current = new Date();
             healthPrevTotalRef.current = 0;
-            setLastHealthSteps(null);
-            setHealthError(null);
+            // HealthKit state is disabled in this branch
           }}
         />
       </View>
@@ -303,15 +196,7 @@ export default function PedometerStub() {
         <Text style={{ fontSize: 14, fontWeight: "600", marginBottom: 6 }}>
           Apple Watch / HealthKit status
         </Text>
-        <Text>Use Watch: {useWatch ? "ON" : "OFF"}</Text>
-        <Text>
-          Health available:{" "}
-          {healthAvailable === null ? "?" : healthAvailable ? "yes" : "no"}
-        </Text>
-        <Text>Last Health delta: {lastHealthSteps ?? "-"}</Text>
-        {healthError ? (
-          <Text style={{ color: "red" }}>{healthError}</Text>
-        ) : null}
+        <Text>Apple Watch integration is currently disabled.</Text>
         <Text
           style={{
             color: "gray",

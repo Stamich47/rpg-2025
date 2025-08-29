@@ -7,20 +7,24 @@
       "ios",
       "android",
       "web"
-    ]
-    ,
+    ],
     "plugins": [
       "expo-dev-client"
-    ]
-    ,
+    ],
     "ios": {
       "bundleIdentifier": "com.stanf.mobileRpgApp",
       "infoPlist": {
         "NSHealthShareUsageDescription": "Allow the app to read health data for activity tracking.",
-        "NSHealthUpdateUsageDescription": "Allow the app to write health data for activity tracking."
+        "NSHealthUpdateUsageDescription": "Allow the app to write health data for activity tracking.",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
         "com.apple.developer.healthkit": true
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0014c1b3-b13a-4871-94e7-0224dfc6d6bc"
       }
     }
   }
